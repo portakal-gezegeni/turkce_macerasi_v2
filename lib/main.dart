@@ -55,40 +55,170 @@ class GirisEkrani extends StatelessWidget {
   }
 }
 
-// --- BÖLÜM SEÇME EKRANI ---
+// --- BÖLÜM SEÇME EKRANI (KİTAP SAYFASI YAPISI) ---
 class BolumSecmeEkrani extends StatelessWidget {
   const BolumSecmeEkrani({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.indigo[900],
-      appBar: AppBar(title: const Text("BÖLÜM SEÇİN"), backgroundColor: Colors.deepPurple),
-      body: GridView.builder(
-        padding: const EdgeInsets.all(20),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2, crossAxisSpacing: 15, mainAxisSpacing: 15,
+      // Arka planı kütüphane veya ahşap masa rengi yapalım
+      backgroundColor: const Color(0xFF3E2723), 
+      body: Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5F5DC), // Eskitilmiş kağıt rengi (Bej)
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 20, spreadRadius: 5),
+              // Kitap sayfa efekti için gölge
+              const BoxShadow(color: Colors.white24, offset: Offset(-5, 0), blurRadius: 1),
+            ],
+            // Sayfa dokusu efekti
+            border: Border.all(color: const Color(0xFFD7CCC8), width: 2),
+          ),
+          child: Stack(
+            children: [
+              // Kitabın ortasındaki dikiş/katlanma çizgisi
+              Align(
+                alignment: Alignment.center,
+                child: Container(
+                  width: 2,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.black12, Colors.black26, Colors.black12],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                  ),
+                ),
+              ),
+              
+              // KESİK YOL ÇİZGİSİ (Kitap üzerine çizilmiş gibi)
+              Positioned.fill(
+                child: CustomPaint(painter: KitapYolRessami()),
+              ),
+              
+              Column(
+                children: [
+                  const SizedBox(height: 30),
+                  const Text(
+                    "İÇİNDEKİLER",
+                    style: TextStyle(
+                      fontFamily: 'Serif', 
+                      fontSize: 28, 
+                      fontWeight: FontWeight.bold, 
+                      color: Color(0xFF5D4037),
+                      letterSpacing: 4
+                    ),
+                  ),
+                  const Text("Türkçe Serüveni Kitabı", style: TextStyle(color: Colors.brown, fontStyle: FontStyle.italic)),
+                  const Divider(indent: 50, endIndent: 50, color: Colors.brown, thickness: 1),
+                  
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      itemCount: 6,
+                      itemBuilder: (context, index) {
+                        // Sayfanın soluna ve sağına dağıt (Kitap düzeni)
+                        double hizalama = (index % 2 == 0) ? -0.6 : 0.6;
+                        
+                        return Align(
+                          alignment: Alignment(hizalama, 0),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 25),
+                            child: GestureDetector(
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => OyunEkrani(baslangicBolum: index + 1)),
+                              ),
+                              child: Column(
+                                children: [
+                                  // Bölüm Numarası (Mühür gibi)
+                                  Container(
+                                    width: 65,
+                                    height: 65,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFA52A2A),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: const Color(0xFF5D4037), width: 3),
+                                      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 5)],
+                                    ),
+                                    child: Center(
+                                      child: Text("${index + 1}", 
+                                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  // Kitap yazısı stili
+                                  Text(
+                                    "BÖLÜM ${index + 1}", 
+                                    style: const TextStyle(
+                                      color: Color(0xFF3E2723), 
+                                      fontWeight: FontWeight.bold, 
+                                      fontSize: 14,
+                                      decoration: TextDecoration.underline
+                                    )
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        itemCount: 6,
-        itemBuilder: (context, index) {
-          return ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))
-            ),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => OyunEkrani(baslangicBolum: index + 1)),
-            ),
-            child: Text("BÖLÜM ${index + 1}", style: const TextStyle(fontSize: 22, color: Colors.white)),
-          );
-        },
       ),
     );
   }
 }
 
-// --- OYUN EKRANI ---
+// --- KİTAP ÜZERİNDEKİ KESİK YOL ---
+class KitapYolRessami extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.brown.withOpacity(0.4) // Kurşun kalem/mürekkep izi gibi
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    var path = Path();
+    
+    // Kitap sayfaları arasında dolanan yol
+    path.moveTo(size.width * 0.22, size.height * 0.85); 
+    path.quadraticBezierTo(size.width * 0.5, size.height * 0.80, size.width * 0.78, size.height * 0.70);
+    path.quadraticBezierTo(size.width * 0.5, size.height * 0.60, size.width * 0.22, size.height * 0.50);
+    path.quadraticBezierTo(size.width * 0.5, size.height * 0.40, size.width * 0.78, size.height * 0.30);
+    path.quadraticBezierTo(size.width * 0.5, size.height * 0.20, size.width * 0.22, size.height * 0.15);
+
+    // Kesik çizgi çizimi
+    double dashWidth = 8.0;
+    double dashSpace = 6.0;
+    double distance = 0.0;
+
+    for (var measure in path.computeMetrics()) {
+      while (distance < measure.length) {
+        canvas.drawPath(
+          measure.extractPath(distance, distance + dashWidth),
+          paint,
+        );
+        distance += dashWidth + dashSpace;
+      }
+      distance = 0;
+    }
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
+}
+// --- OYUN EKRANI VE SORU HAVUZU (AYNEN KORUNDU) ---
 class OyunEkrani extends StatefulWidget {
   final int baslangicBolum;
   const OyunEkrani({super.key, required this.baslangicBolum});
@@ -106,7 +236,7 @@ class _OyunEkraniState extends State<OyunEkrani> {
       {"soru": "'Bu kokuyla burnumun direği sızladı.' cümlesinde 'SIZLADI' kelimesi hangi anlamdadır?", "cevap": "MECAZ", "harfler": "MECAZ"},
       {"soru": "'Uçağın kanadı havada sallandı.' cümlesindeki 'KANAT' hangi anlamdadır?", "cevap": "YANANLAM", "harfler": "YANANLAM"},
       {"soru": "'Sert bir kayaya çarptık.' cümlesindeki 'SERT' kelimesi hangi anlamdadır?", "cevap": "GERÇEK", "harfler": "GERÇEK"},
-      {"soru": "'Yüz' kelimesi sayı, çehre ve eylem olduğu için nasıl bir kelimedir?", "cevap": "EŞSESLİ", "harfler": "EŞSESLİ"},
+      {"soru": "'Yüz' kelimesi sayı, chre ve eylem olduğu için nasıl bir kelimedir?", "cevap": "EŞSESLİ", "harfler": "EŞSESLİ"},
       {"soru": "'Vatan' kelimesinin eş anlamlısı nedir?", "cevap": "YURT", "harfler": "YURT"},
       {"soru": "'Geri' kelimesinin zıt anlamlısı nedir?", "cevap": "İLERİ", "harfler": "İLERİ"},
       {"soru": "'Abuk sabuk' konuşma derken kullanılan kelime grubuna ne denir?", "cevap": "İKİLEME", "harfler": "İKİLEME"},
@@ -155,7 +285,7 @@ class _OyunEkraniState extends State<OyunEkrani> {
       {"soru": "Bir metni kendi cümlelerinle daha kısa anlatmaya ne denir?", "cevap": "ÖZET", "harfler": "ÖZET"},
     ],
     3: [
-      {"soru": "'Aslan gibi kuvvetli bir child' cümlesindeki söz sanatı nedir?", "cevap": "BENZETME", "harfler": "BENZETME"},
+      {"soru": "'Aslan gibi kuvvetli bir çocuk' cümlesindeki söz sanatı nedir?", "cevap": "BENZETME", "harfler": "BENZETME"},
       {"soru": "'Güneş bize gülümsedi' cümlesinde hangi sanat vardır?", "cevap": "KİŞİLEŞTİRME", "harfler": "KİŞİLEŞTİRME"},
       {"soru": "'Pamuk gibi elleri vardı' cümlesinde eller neye benzetilmiştir?", "cevap": "PAMUK", "harfler": "PAMUK"},
       {"soru": "'Bulutlar ağlıyor' cümlesinde insana ait hangi özellik buluta verilmiştir?", "cevap": "AĞLAMA", "harfler": "AĞLAMA"},
@@ -267,7 +397,6 @@ class _OyunEkraniState extends State<OyunEkrani> {
     }
   }
 
-  // --- KARIŞTIRMA MANTIĞI: %50 Seçilen, %50 Eskiler (Toplam 20 Soru) ---
   void uniteYukle(int no) {
     List<Map<String, dynamic>> secilenBolumSorulari = List.from(soruHavuzu[no] ?? []);
     secilenBolumSorulari.shuffle();
